@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Compile les 6 modules (protoc est telecharge par le plugin Maven) et lance les tests
+      - name: Build et tests
+        run: mvn -B -ntp verify
+
+      - name: Verifier qu'aucune cle d'API n'est versionnee
+        run: |
+          if git grep -nE 'AIza[0-9A-Za-z_-]{30,}|AQ\.[0-9A-Za-z_-]{30,}|gsk_[A-Za-z0-9]{10,}' -- . ':!scripts/check-secrets.sh' ':!.github/workflows/ci.yml'; then
+            echo "Cle d'API Groq detectee dans le depot" && exit 1
+          fi
